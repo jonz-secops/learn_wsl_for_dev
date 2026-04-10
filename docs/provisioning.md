@@ -17,6 +17,14 @@ wsl -d <DISTRO> -u root -- bash -lc 'cat > /tmp/bootstrap-root.sh' < .\scripts\d
 wsl -d <DISTRO> -u root -- bash /tmp/bootstrap-root.sh -u dev
 ```
 
+If the bootstrap script hits dpkg lock issues on retry, recover first:
+
+\`\`\`powershell
+wsl -d <DISTRO> -u root -- bash -c "dpkg --configure -a && apt-get update"
+\`\`\`
+
+Then restart:
+
 Then restart WSL VM:
 
 ```powershell
