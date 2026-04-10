@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "updatedAtUtc": "2026-04-10T05:15:30.2902631Z",
+  "sources": [
+    {
+      "importedAtUtc": "2026-04-10T05:15:30.2630804Z",
+      "tarUrl": "https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64-root.tar.xz",
+      "distroName": "ubuntu-node-dev",
+      "tarPath": "C:\\Users\\elyas\\AppData\\Local\\wsl\\rootfs\\ubuntu-24.04-rootfs.tar.xz",
+      "installLocation": "C:\\Users\\elyas\\AppData\\Local\\WSL\\ubuntu-node-dev",
+      "type": "official-tarball",
+      "tarSha256": "13dc3c9ed4e76688ce3efaee45551dd4b5d706c2579bd91fd0de5464e34dd777"
+    }
+  ]
+}

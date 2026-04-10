@@ -1,0 +1,39 @@
+# First-Boot Provisioning
+
+After import, WSL starts as root by default for imported distros. Provision once, then switch to non-root dev user.
+
+## Root bootstrap responsibilities
+
+- apt update and baseline package install
+- create dev user
+- add sudo access
+- configure /etc/wsl.conf default user
+- optionally enable systemd
+
+## Run root bootstrap
+
+```powershell
+wsl -d <DISTRO> -u root -- bash -lc 'cat > /tmp/bootstrap-root.sh' < .\scripts\distro\bootstrap-root.sh
+wsl -d <DISTRO> -u root -- bash /tmp/bootstrap-root.sh -u dev
+```
+
+Then restart WSL VM:
+
+```powershell
+wsl --shutdown
+wsl -d <DISTRO>
+```
+
+## User bootstrap responsibilities
+
+- install nvm
+- install Node LTS
+- enable corepack
+- activate pnpm via corepack
+
+## Run user bootstrap
+
+```powershell
+wsl -d <DISTRO> -- bash -lc 'cat > /tmp/bootstrap-user.sh' < .\scripts\distro\bootstrap-user.sh
+wsl -d <DISTRO> -- bash /tmp/bootstrap-user.sh -n --lts
+```
