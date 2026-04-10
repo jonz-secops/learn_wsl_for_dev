@@ -19,9 +19,6 @@ Practical:
 - Pin Node channel (for example LTS)
 - Pin pnpm major (for example pnpm@10)
 - Revisit pins on regular cadence
-- Pin Node channel (for example LTS)
-- Pin pnpm major (for example pnpm@10)
-- Revisit pins on regular cadence
 
 ## Bootstrap: Proven Working Steps
 
@@ -52,7 +49,8 @@ wsl -d your-distro -- bash -c "node --version && npm --version && pnpm --version
 ```
 
 Result:
-```
+
+```text
 v20.20.2
 10.8.2
 10.33.0
@@ -74,3 +72,43 @@ node -v
 npm -v
 pnpm -v
 ```
+
+## Common WSL gotchas
+
+### 1. `code` command not found inside distro
+
+Cause:
+
+- VS Code Server is not installed in that WSL distro yet.
+
+Fix (from Windows VS Code):
+
+1. Press `Ctrl+Shift+P`.
+2. Run `WSL: Connect to WSL using Distro...`.
+3. Pick your distro.
+
+After first connection, VS Code installs its server in the distro and `code .` works from WSL.
+
+### 2. Node 18 is active instead of Node 20+
+
+Cause:
+
+- Ubuntu package Node (often 18.x) is active, or nvm was not loaded in the shell.
+
+Fix (inside WSL):
+
+```bash
+export NVM_DIR="$HOME/.nvm"
+source "$NVM_DIR/nvm.sh"
+nvm install 20
+nvm use 20
+node -v  # should be v20.x
+corepack enable
+pnpm -v
+```
+
+Recommended order for new distros:
+
+1. Connect from Windows VS Code to install VS Code Server.
+2. Install/use Node 20+ with nvm.
+3. Enable corepack and verify pnpm.

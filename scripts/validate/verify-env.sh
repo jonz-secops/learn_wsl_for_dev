@@ -28,6 +28,12 @@ npm -v >/dev/null
 pnpm -v >/dev/null
 pass "node/npm/pnpm available"
 
+node_major="$(node -p 'process.versions.node.split(".")[0]')"
+if [[ "$node_major" -lt 20 ]]; then
+  fail "node major version must be >= 20 (current: $(node -v))"
+fi
+pass "node major version is >= 20"
+
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --version >/dev/null && pass "systemd tools available"
 else

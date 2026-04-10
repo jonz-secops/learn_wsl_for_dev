@@ -91,14 +91,45 @@ pwsh -File .\scripts\host\import-from-tarball.ps1 `
 # 2. Install system packages
 wsl -d ubuntu-dev -- bash -c "apt-get update && apt-get install -y curl git build-essential"
 
-# 3. Install Node.js 20 LTS with nvm
+# 3. In Windows VS Code, connect to the distro once:
+#    Ctrl+Shift+P -> WSL: Connect to WSL using Distro... -> ubuntu-dev
+#    This installs the VS Code Server so `code .` works inside WSL.
+
+# 4. Install Node.js 20 LTS with nvm
 wsl -d ubuntu-dev -- bash -c "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash && export NVM_DIR=/root/.nvm && . /root/.nvm/nvm.sh && nvm install 20 && npm install -g corepack && corepack enable"
 
-# 4. Verify
+# 5. Verify
 wsl -d ubuntu-dev -- bash -c "node --version && pnpm --version && git --version"
 ```
 
 This skips script execution issues and dpkg lock contention by running bash commands directly.
+
+### Common first-run gotchas
+
+1. `code: command not found` inside WSL
+   - Cause: VS Code Server has not been installed into that distro yet.
+   - Fix from Windows VS Code: `Ctrl+Shift+P` -> `WSL: Connect to WSL using Distro...` -> select your distro.
+   - After first connect, `code .` works from inside that distro.
+
+2. `node -v` shows `v18.x`
+   - Cause: distro/global Node from apt is first on PATH, or your shell did not load nvm.
+   - Fix inside WSL:
+
+```bash
+export NVM_DIR="$HOME/.nvm"
+source "$NVM_DIR/nvm.sh"
+nvm install 20
+nvm use 20
+node -v
+corepack enable
+pnpm -v
+```
+
+Recommended order of operations:
+
+1. Connect via VS Code Remote once (installs VS Code Server).
+2. Configure Node 20+ with nvm and enable corepack/pnpm.
+3. Run your project install (`pnpm install`).
 
 ### Detailed documentation approach
 
@@ -344,11 +375,13 @@ wsl -d your-distro -- bash -c "echo \$PATH"
 Direct bash commands from PowerShell are more reliable than shell scripts in WSL when apt is in flux:
 
 **Instead of:**
+
 ```powershell
 wsl -d distro -- bash /tmp/bootstrap.sh
 ```
 
 **Use:**
+
 ```powershell
 wsl -d distro -- bash -c "apt-get update && apt-get install -y package1 package2"
 ```
