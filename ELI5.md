@@ -134,10 +134,10 @@ You need:
 Run:
 
 ```powershell
-pwsh -File .\scripts\host\import-from-tarball.ps1 \
-  -DistroName Ubuntu-24.04-Dev-PathB \
-  -InstallLocation D:\WSL\Ubuntu-24.04-Dev-PathB \
-  -TarPath D:\WSL\rootfs\ubuntu-24.04-rootfs.tar \
+pwsh -File .\scripts\host\import-from-tarball.ps1 `
+  -DistroName Ubuntu-24.04-Dev-PathB `
+  -InstallLocation D:\WSL\Ubuntu-24.04-Dev-PathB `
+  -TarPath D:\WSL\rootfs\ubuntu-24.04-rootfs.tar `
   -Sha256 <EXPECTED_SHA256>
 ```
 
@@ -188,9 +188,9 @@ wsl -d Ubuntu-24.04-Dev-PathB -- bash /tmp/verify-env.sh
 From Windows, one-command helper:
 
 ```powershell
-pwsh -File .\scripts\host\run-validation-in-wsl.ps1 \
-  -DistroName Ubuntu-24.04-Dev-PathB \
-  -Stack node \
+pwsh -File .\scripts\host\run-validation-in-wsl.ps1 `
+  -DistroName Ubuntu-24.04-Dev-PathB `
+  -Stack node `
   -RepoPathInWsl /home/dev/my-repo
 ```
 

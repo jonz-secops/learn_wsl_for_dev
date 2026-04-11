@@ -21,10 +21,14 @@ export DEBIAN_FRONTEND=noninteractive
 
 # Recover from any interrupted apt/dpkg processes
 echo "Checking for interrupted dpkg processes..."
-while sudo fuser /var/lib/dpkg/lock* 2>/dev/null; do
-  echo "Waiting for dpkg lock to be released..."
-  sleep 1
-done
+if command -v fuser >/dev/null 2>&1; then
+  while fuser /var/lib/dpkg/lock* /var/lib/apt/lists/lock /var/cache/apt/archives/lock 2>/dev/null; do
+    echo "Waiting for dpkg/apt lock to be released..."
+    sleep 1
+  done
+else
+  echo "fuser not found; skipping active lock wait and continuing with dpkg recovery."
+fi
 
 dpkg --configure -a 2>/dev/null || true
 

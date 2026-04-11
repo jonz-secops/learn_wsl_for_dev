@@ -130,8 +130,8 @@ run_python_validation() {
   command -v python3 >/dev/null 2>&1 || fail "python3 missing"
 
   local lint_default="cd '$REPO_PATH' && python3 -m compileall -q ."
-  local test_default="cd '$REPO_PATH' && if command -v pytest >/dev/null 2>&1; then pytest -q; else python3 -m unittest discover -q || true; fi"
-  local build_default="cd '$REPO_PATH' && if [[ -f pyproject.toml ]]; then python3 -m pip wheel . --no-deps >/dev/null 2>&1 || true; else echo 'No pyproject.toml build step'; fi"
+  local test_default="cd '$REPO_PATH' && if command -v pytest >/dev/null 2>&1; then pytest -q; else python3 -m unittest discover -q; fi"
+  local build_default="cd '$REPO_PATH' && if [[ -f pyproject.toml ]]; then python3 -m pip wheel . --no-deps >/dev/null 2>&1; else echo 'No pyproject.toml build step'; fi"
 
   run_cmd "Python lint/syntax" "${LINT_CMD:-$lint_default}"
   run_cmd "Python test" "${TEST_CMD:-$test_default}"
@@ -145,7 +145,7 @@ run_dotnet_validation() {
 
   command -v dotnet >/dev/null 2>&1 || fail "dotnet missing"
 
-  local lint_default="cd '$REPO_PATH' && dotnet format --verify-no-changes --severity warn >/dev/null 2>&1 || true"
+  local lint_default="cd '$REPO_PATH' && dotnet format --verify-no-changes --severity warn >/dev/null 2>&1"
   local test_default="cd '$REPO_PATH' && dotnet test --nologo"
   local build_default="cd '$REPO_PATH' && dotnet build --nologo"
 

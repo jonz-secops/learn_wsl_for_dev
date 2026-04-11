@@ -1,0 +1,147 @@
+name: Validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  bash-syntax:
+    name: Bash Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files '*.sh' | while IFS= read -r file; do
+            echo "Checking $file"
+            bash -n "$file"
+          done
+
+  powershell-syntax:
+    name: PowerShell Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = git ls-files '*.ps1'
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors) | Out-Null
+
+            if ($errors -and $errors.Count -gt 0) {
+              Write-Host "Syntax errors in $file"
+              $errors | ForEach-Object {
+                Write-Host ("  {0} at line {1}" -f $_.Message, $_.Extent.StartLineNumber)
+              }
+              throw "PowerShell parse errors found"
+            }
+
+            Write-Host "PASS $file"
+          }
+
+  docs-guardrails:
+    name: Docs Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate docs command formatting
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          md_files=(README.md ELI5.md IF-WINDOWS.md docs/*.md)
+
+          if grep -InE '^[[:space:]]*pwsh -File .*\\$' "${md_files[@]}"; then
+            echo "Found bash-style line continuation in PowerShell examples. Use backtick continuation in .md docs."
+            exit 1
+          fi
+
+          if grep -InF '\`\`\`' "${md_files[@]}"; then
+            echo "Found escaped markdown fences. Use raw triple-backtick fences in .md docs."
+            exit 1
+          fi
+
+  validation-behavior:
+    name: Validation Behavior
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python profile fails for failing tests
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+
+          cat >"$tmp/requirements.txt" <<'EOF'
+          EOF
+
+          cat >"$tmp/test_fail.py" <<'EOF'
+          import unittest
+
+          class T(unittest.TestCase):
+              def test_fail(self):
+                  self.assertEqual(1, 2)
+          EOF
+
+          if bash ./scripts/validate/run-validation.sh -p python -r "$tmp" --skip-base; then
+            echo "Expected validator to fail for failing tests"
+            exit 1
+          fi
+
+      - name: Python profile passes for healthy repo
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+
+          cat >"$tmp/requirements.txt" <<'EOF'
+          EOF
+
+          cat >"$tmp/test_pass.py" <<'EOF'
+          import unittest
+
+          class T(unittest.TestCase):
+              def test_pass(self):
+                  self.assertEqual(2, 2)
+          EOF
+
+          bash ./scripts/validate/run-validation.sh -p python -r "$tmp" --skip-base
+
+      - name: Python profile fails for broken pyproject build metadata
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+
+          cat >"$tmp/pyproject.toml" <<'EOF'
+          [build-system]
+          requires = []
+          build-backend = "does.not.exist"
+          EOF
+
+          cat >"$tmp/test_pass.py" <<'EOF'
+          import unittest
+
+          class T(unittest.TestCase):
+              def test_pass(self):
+                  self.assertEqual(1, 1)
+          EOF
+
+          if bash ./scripts/validate/run-validation.sh -p python -r "$tmp" --skip-base; then
+            echo "Expected validator to fail for broken build metadata"
+            exit 1
+          fi

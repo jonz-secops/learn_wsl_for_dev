@@ -12,11 +12,11 @@ This path downloads an Ubuntu 24.04 rootfs tarball directly and imports it into 
 ## Command example
 
 ```powershell
-pwsh -File .\scripts\host\import-from-tarball.ps1 \
-  -DistroName Ubuntu-24.04-Lab-B \
-  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-B \
-  -TarPath D:\WSL\rootfs\ubuntu-24.04-rootfs.tar \
-  -TarUrl https://example.invalid/ubuntu-24.04-rootfs.tar \
+pwsh -File .\scripts\host\import-from-tarball.ps1 `
+  -DistroName Ubuntu-24.04-Lab-B `
+  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-B `
+  -TarPath D:\WSL\rootfs\ubuntu-24.04-rootfs.tar `
+  -TarUrl https://example.invalid/ubuntu-24.04-rootfs.tar `
   -Sha256 <EXPECTED_SHA256>
 ```
 

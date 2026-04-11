@@ -88,18 +88,21 @@ pwsh -File .\scripts\host\import-from-tarball.ps1 `
   -Sha256 "13dc3c9ed4e76688ce3efaee45551dd4b5d706c2579bd91fd0de5464e34dd777" `
   -TarUrl "https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64-root.tar.xz"
 
-# 2. Install system packages
-wsl -d ubuntu-dev -- bash -c "apt-get update && apt-get install -y curl git build-essential"
+# 2. Install baseline packages and create a non-root dev user
+wsl -d ubuntu-dev -u root -- bash -lc 'set -e; apt-get update && apt-get install -y sudo curl git build-essential; id -u dev >/dev/null 2>&1 || useradd -m -s /bin/bash dev; usermod -aG sudo dev; printf "[user]\ndefault=dev\n" >/etc/wsl.conf'
 
-# 3. In Windows VS Code, connect to the distro once:
+# 3. Restart once so default-user config applies
+wsl --shutdown
+
+# 4. In Windows VS Code, connect to the distro once:
 #    Ctrl+Shift+P -> WSL: Connect to WSL using Distro... -> ubuntu-dev
 #    This installs the VS Code Server so `code .` works inside WSL.
 
-# 4. Install Node.js 20 LTS with nvm
-wsl -d ubuntu-dev -- bash -c "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash && export NVM_DIR=/root/.nvm && . /root/.nvm/nvm.sh && nvm install 20 && npm install -g corepack && corepack enable"
+# 5. Install Node.js LTS with nvm as dev user
+wsl -d ubuntu-dev -u dev -- bash -lc 'curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash && export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm install --lts && corepack enable && corepack prepare pnpm@10 --activate'
 
-# 5. Verify
-wsl -d ubuntu-dev -- bash -c "node --version && pnpm --version && git --version"
+# 6. Verify
+wsl -d ubuntu-dev -u dev -- bash -lc 'whoami && node --version && pnpm --version && git --version'
 ```
 
 This skips script execution issues and dpkg lock contention by running bash commands directly.
@@ -138,19 +141,19 @@ Recommended order of operations:
 Path A (container export):
 
 ```powershell
-pwsh -File .\scripts\host\import-from-container.ps1 \
-  -DistroName Ubuntu-24.04-Lab-A \
-  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-A \
+pwsh -File .\scripts\host\import-from-container.ps1 `
+  -DistroName Ubuntu-24.04-Lab-A `
+  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-A `
   -TarOutputPath D:\WSL\rootfs\ubuntu-24.04-from-container.tar
 ```
 
 Path B (official tarball):
 
 ```powershell
-pwsh -File .\scripts\host\import-from-tarball.ps1 \
-  -DistroName Ubuntu-24.04-Lab-B \
-  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-B \
-  -TarPath D:\WSL\rootfs\ubuntu-24.04-rootfs.tar \
+pwsh -File .\scripts\host\import-from-tarball.ps1 `
+  -DistroName Ubuntu-24.04-Lab-B `
+  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-B `
+  -TarPath D:\WSL\rootfs\ubuntu-24.04-rootfs.tar `
   -Sha256 <EXPECTED_SHA256>
 ```
 
@@ -185,9 +188,9 @@ wsl -d Ubuntu-24.04-Lab-A -- bash -lc 'chmod +x /tmp/run-validation.sh && /tmp/r
 1. Or run validation from Windows in one command:
 
 ```powershell
-pwsh -File .\scripts\host\run-validation-in-wsl.ps1 \
-  -DistroName Ubuntu-24.04-Lab-A \
-  -Stack node \
+pwsh -File .\scripts\host\run-validation-in-wsl.ps1 `
+  -DistroName Ubuntu-24.04-Lab-A `
+  -Stack node `
   -RepoPathInWsl /home/dev/my-repo
 ```
 
@@ -326,6 +329,30 @@ Use these as quick starting conventions.
 - Keep root bootstrap minimal and split language-specific setup into optional scripts.
 - Extend validation script with profile flags per stack.
 - Track each imported distro baseline in `base-image-sources.json` to compare environment drift.
+
+## CI guardrails
+
+This repo now includes `.github/workflows/validation.yml` to enforce baseline quality checks on pull requests and pushes to `master`.
+
+Checks included:
+
+- Bash syntax parse for all `*.sh` scripts.
+- PowerShell parser checks for all `*.ps1` scripts.
+- Documentation guardrails for PowerShell command formatting.
+- Behavioral checks to ensure Python validation fails on real test/build failures and passes on healthy repos.
+
+Local equivalents:
+
+```powershell
+# PowerShell parser check
+$files = git ls-files '*.ps1'
+foreach ($file in $files) {
+  [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$null, [ref]$null) | Out-Null
+}
+
+# Shell syntax check (from Windows host)
+wsl -- bash -lc "cd /mnt/c/Users/<you>/path/to/learn_wsl_for_dev && git ls-files '*.sh' | while read -r f; do bash -n \"$f\"; done"
+```
 
 ## Key references
 

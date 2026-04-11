@@ -13,10 +13,10 @@ This path uses a container image (ubuntu:24.04), exports its filesystem, and imp
 ## Command example
 
 ```powershell
-pwsh -File .\scripts\host\import-from-container.ps1 \
-  -DistroName Ubuntu-24.04-Lab-A \
-  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-A \
-  -TarOutputPath D:\WSL\rootfs\ubuntu-24.04-from-container.tar \
+pwsh -File .\scripts\host\import-from-container.ps1 `
+  -DistroName Ubuntu-24.04-Lab-A `
+  -InstallLocation D:\WSL\Ubuntu-24.04-Lab-A `
+  -TarOutputPath D:\WSL\rootfs\ubuntu-24.04-from-container.tar `
   -ImageRef ubuntu:24.04
 ```
 
