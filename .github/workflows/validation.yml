@@ -71,6 +71,11 @@ jobs:
             exit 1
           fi
 
+          if grep -InE '^[[:space:]]*wsl .*< [.]\\scripts' "${md_files[@]}"; then
+            echo "Found shell-style input redirection in PowerShell examples. Use Get-Content -Raw | wsl ... instead."
+            exit 1
+          fi
+
           if grep -InF '\`\`\`' "${md_files[@]}"; then
             echo "Found escaped markdown fences. Use raw triple-backtick fences in .md docs."
             exit 1

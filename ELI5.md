@@ -155,7 +155,7 @@ What this gives you:
 Run:
 
 ```powershell
-wsl -d Ubuntu-24.04-Dev-PathB -u root -- bash -lc 'cat > /tmp/bootstrap-root.sh' < .\scripts\distro\bootstrap-root.sh
+Get-Content -LiteralPath .\scripts\distro\bootstrap-root.sh -Raw | wsl -d Ubuntu-24.04-Dev-PathB -u root -- bash -lc 'cat > /tmp/bootstrap-root.sh'
 wsl -d Ubuntu-24.04-Dev-PathB -u root -- bash /tmp/bootstrap-root.sh -u dev
 ```
 
@@ -170,7 +170,7 @@ wsl --shutdown
 Run:
 
 ```powershell
-wsl -d Ubuntu-24.04-Dev-PathB -- bash -lc 'cat > /tmp/bootstrap-user.sh' < .\scripts\distro\bootstrap-user.sh
+Get-Content -LiteralPath .\scripts\distro\bootstrap-user.sh -Raw | wsl -d Ubuntu-24.04-Dev-PathB -- bash -lc 'cat > /tmp/bootstrap-user.sh'
 wsl -d Ubuntu-24.04-Dev-PathB -- bash /tmp/bootstrap-user.sh -n --lts
 ```
 
@@ -179,7 +179,7 @@ wsl -d Ubuntu-24.04-Dev-PathB -- bash /tmp/bootstrap-user.sh -n --lts
 Run:
 
 ```powershell
-wsl -d Ubuntu-24.04-Dev-PathB -- bash -lc 'cat > /tmp/verify-env.sh' < .\scripts\validate\verify-env.sh
+Get-Content -LiteralPath .\scripts\validate\verify-env.sh -Raw | wsl -d Ubuntu-24.04-Dev-PathB -- bash -lc 'cat > /tmp/verify-env.sh'
 wsl -d Ubuntu-24.04-Dev-PathB -- bash /tmp/verify-env.sh
 ```
 

@@ -24,6 +24,48 @@ function Ensure-Command {
     }
 }
 
+function Get-HostArchTag {
+    $arch = $env:PROCESSOR_ARCHITECTURE
+    if (-not $arch) { return 'unknown' }
+
+    switch ($arch.ToUpperInvariant()) {
+        'AMD64' { return 'amd64' }
+        'ARM64' { return 'arm64' }
+        default { return 'unknown' }
+    }
+}
+
+function Get-RootFsArchHint {
+    param([string]$Text)
+
+    if (-not $Text) { return $null }
+
+    if ($Text -match '(?i)(?:^|[^A-Za-z0-9])(amd64|arm64)(?:[^A-Za-z0-9]|$)') {
+        return $matches[1].ToLowerInvariant()
+    }
+
+    return $null
+}
+
+function Assert-ArchitectureCompatibility {
+    param(
+        [string]$HostArch,
+        [string[]]$Candidates
+    )
+
+    if ($HostArch -eq 'unknown') {
+        Write-Warning 'Host architecture could not be determined. Skipping rootfs architecture compatibility guard.'
+        return
+    }
+
+    foreach ($candidate in $Candidates) {
+        $hint = Get-RootFsArchHint -Text $candidate
+        if ($hint -and $hint -ne $HostArch) {
+            throw "Rootfs architecture mismatch: host is '$HostArch' but tarball appears to be '$hint' ('$candidate'). Use a tarball matching your host architecture."
+        }
+    }
+}
+
 function Update-Manifest {
     param(
         [string]$Path,
@@ -55,6 +97,9 @@ function Update-Manifest {
 }
 
 Ensure-Command -Name 'wsl'
+
+$hostArch = Get-HostArchTag
+Assert-ArchitectureCompatibility -HostArch $hostArch -Candidates @($TarUrl, $TarPath)
 
 if ($TarUrl) {
     Ensure-Directory -Path (Split-Path -Parent $TarPath)

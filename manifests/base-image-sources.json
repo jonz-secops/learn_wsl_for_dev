@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAtUtc": "2026-04-10T05:15:30.2902631Z",
+  "updatedAtUtc": "2026-04-12T04:45:18.5555217Z",
   "sources": [
     {
       "importedAtUtc": "2026-04-10T05:15:30.2630804Z",
@@ -10,6 +10,24 @@
       "installLocation": "C:\\Users\\elyas\\AppData\\Local\\WSL\\ubuntu-node-dev",
       "type": "official-tarball",
       "tarSha256": "13dc3c9ed4e76688ce3efaee45551dd4b5d706c2579bd91fd0de5464e34dd777"
+    },
+    {
+      "installLocation": "C:\\Users\\elyas\\AppData\\Local\\WSL\\big-bus",
+      "distroName": "big-bus",
+      "type": "official-tarball",
+      "tarPath": "C:\\Users\\elyas\\AppData\\Local\\wsl\\rootfs\\ubuntu-24.04-rootfs.tar.xz",
+      "tarSha256": "13dc3c9ed4e76688ce3efaee45551dd4b5d706c2579bd91fd0de5464e34dd777",
+      "tarUrl": "https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64-root.tar.xz",
+      "importedAtUtc": "2026-04-12T04:27:01.7146393Z"
+    },
+    {
+      "distroName": "big-bus",
+      "tarSha256": "a682c517ac555712378ce540acdc677775ff49f189a3089587a6560d3a8f721f",
+      "tarPath": "C:\\Users\\elyas\\AppData\\Local\\wsl\\rootfs\\ubuntu-24.04-server-cloudimg-arm64-root.tar.xz",
+      "tarUrl": "https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-arm64-root.tar.xz",
+      "installLocation": "C:\\Users\\elyas\\AppData\\Local\\WSL\\big-bus",
+      "type": "official-tarball",
+      "importedAtUtc": "2026-04-12T04:45:18.5173545Z"
     }
   ]
 }

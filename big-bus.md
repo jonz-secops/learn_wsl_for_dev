@@ -23,21 +23,68 @@ The implementation script is in [scripts/distro/bootstrap-big-bus.sh](scripts/di
 
 ## 1. Import a clean distro
 
-Use the official tarball path from this repo:
+Use an architecture-matching Ubuntu rootfs tarball. This avoids `Exec format error` when running `/bin/bash`.
 
 ```powershell
+$ErrorActionPreference = 'Stop'
+
+$archMap = @{
+  'AMD64' = 'amd64'
+  'ARM64' = 'arm64'
+}
+
+$ubuntuArch = $archMap[$env:PROCESSOR_ARCHITECTURE]
+if (-not $ubuntuArch) {
+  throw "Unsupported host architecture for this guide: $env:PROCESSOR_ARCHITECTURE"
+}
+
+$baseUrl = 'https://cloud-images.ubuntu.com/releases/noble/release'
+$tarFile = "ubuntu-24.04-server-cloudimg-$ubuntuArch-root.tar.xz"
+$tarUrl = "$baseUrl/$tarFile"
+
+$shaResp = Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -UseBasicParsing
+$shaText = if ($shaResp.Content -is [byte[]]) {
+  [System.Text.Encoding]::UTF8.GetString($shaResp.Content)
+} else {
+  [string]$shaResp.Content
+}
+
+$escapedTarFile = [Regex]::Escape($tarFile)
+$shaLine = $shaText -split "`n" |
+  ForEach-Object { $_.Trim() } |
+  Where-Object { $_ -match "^[0-9a-fA-F]{64}\s+\*?${escapedTarFile}$" } |
+  Select-Object -First 1
+
+if (-not $shaLine) {
+  throw "Could not resolve SHA256 for $tarFile from $baseUrl/SHA256SUMS"
+}
+
+$sha256 = ($shaLine -split '\s+')[0]
+if ($sha256 -notmatch '^[0-9a-fA-F]{64}$') {
+  throw "Resolved SHA256 is invalid: '$sha256'"
+}
+
 pwsh -File .\scripts\host\import-from-tarball.ps1 `
   -DistroName big-bus `
   -InstallLocation "$env:USERPROFILE\AppData\Local\WSL\big-bus" `
-  -TarPath "$env:USERPROFILE\AppData\Local\wsl\rootfs\ubuntu-24.04-rootfs.tar.xz" `
-  -Sha256 "13dc3c9ed4e76688ce3efaee45551dd4b5d706c2579bd91fd0de5464e34dd777" `
-  -TarUrl "https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64-root.tar.xz"
+  -TarPath "$env:USERPROFILE\AppData\Local\wsl\rootfs\$tarFile" `
+  -Sha256 $sha256 `
+  -TarUrl $tarUrl
+
+
+```
+
+If you already imported the wrong architecture and saw `execvpe(/bin/bash) failed: Exec format error`, reset and re-import:
+
+```powershell
+wsl --terminate big-bus 2>$null
+wsl --unregister big-bus
 ```
 
 ## 2. Copy and run the Big Bus bootstrap script
 
 ```powershell
-wsl -d big-bus -u root -- bash -lc 'cat > /tmp/bootstrap-big-bus.sh' < .\scripts\distro\bootstrap-big-bus.sh
+Get-Content -LiteralPath .\scripts\distro\bootstrap-big-bus.sh -Raw | wsl -d big-bus -u root -- bash -lc 'cat > /tmp/bootstrap-big-bus.sh'
 wsl -d big-bus -u root -- bash -lc 'chmod +x /tmp/bootstrap-big-bus.sh && /tmp/bootstrap-big-bus.sh'
 ```
 
