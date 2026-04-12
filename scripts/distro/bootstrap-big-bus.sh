@@ -118,6 +118,9 @@ usermod -aG sudo "${DEV_USER}"
 getent group docker >/dev/null 2>&1 || groupadd docker
 usermod -aG docker "${DEV_USER}"
 
+# Linux-side repository root for daily development.
+install -d -m 0755 -o "${DEV_USER}" -g "${DEV_USER}" /workspace
+
 echo "%sudo ALL=(ALL:ALL) ALL" >/etc/sudoers.d/90-big-bus-sudo
 chmod 440 /etc/sudoers.d/90-big-bus-sudo
 
@@ -488,6 +491,11 @@ required_user_tools=(bun node npm pnpm tsc rustc cargo)
 for tool in "${required_user_tools[@]}"; do
   command -v "$tool" >/dev/null || { echo "[ERROR] User-level tool missing after bootstrap: $tool"; exit 1; }
 done
+
+if [[ ! -d /workspace || ! -w /workspace ]]; then
+  echo "[ERROR] /workspace is missing or not writable by user."
+  exit 1
+fi
 
 if [[ "${INSTALL_ZLS:-false}" == "true" ]]; then
   command -v zls >/dev/null || { echo "[ERROR] zls requested but not found after install"; exit 1; }

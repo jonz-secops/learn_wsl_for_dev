@@ -205,6 +205,7 @@ wsl -d big-bus -u root -- bash -lc '/tmp/bootstrap-big-bus.sh 2>&1 | tee /root/b
 ## 5. Notes
 
 - Docker CLI is installed in WSL; use Docker Desktop integration on Windows for daemon access.
+- The bootstrap creates `/workspace` and assigns ownership to `dev`. Use this path for Linux-side git clones and daily repo work.
 - WSL inherits your current Windows working directory by default. If you launch from a repo folder in PowerShell, you will start in `/mnt/c/...` inside WSL.
 - To always start in Linux home for interactive sessions, use: `wsl -d big-bus --cd ~`.
 - For a permanent Windows Terminal profile behavior, set the profile command line to: `wsl.exe -d big-bus --cd ~`.
