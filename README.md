@@ -356,6 +356,7 @@ wsl -- bash -lc "cd /mnt/c/Users/<you>/path/to/learn_wsl_for_dev && git ls-files
 
 ## Key references
 
+- big-bus.md
 - docs/prerequisites.md
 - docs/path-a-container-export.md
 - docs/path-b-official-tarball.md

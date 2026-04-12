@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          md_files=(README.md ELI5.md IF-WINDOWS.md docs/*.md)
+          md_files=(README.md ELI5.md IF-WINDOWS.md big-bus.md docs/*.md)
 
           if grep -InE '^[[:space:]]*pwsh -File .*\\$' "${md_files[@]}"; then
             echo "Found bash-style line continuation in PowerShell examples. Use backtick continuation in .md docs."
