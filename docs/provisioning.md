@@ -13,7 +13,7 @@ After import, WSL starts as root by default for imported distros. Provision once
 ## Run root bootstrap
 
 ```powershell
-Get-Content -LiteralPath .\scripts\distro\bootstrap-root.sh -Raw | wsl -d <DISTRO> -u root -- bash -lc 'cat > /tmp/bootstrap-root.sh'
+Get-Content -LiteralPath .\scripts\distro\bootstrap-root.sh -Raw | wsl -d <DISTRO> -u root -- bash -lc "tr -d '\r' > /tmp/bootstrap-root.sh"
 wsl -d <DISTRO> -u root -- bash /tmp/bootstrap-root.sh -u dev
 ```
 
@@ -40,6 +40,6 @@ wsl -d <DISTRO>
 ## Run user bootstrap
 
 ```powershell
-Get-Content -LiteralPath .\scripts\distro\bootstrap-user.sh -Raw | wsl -d <DISTRO> -- bash -lc 'cat > /tmp/bootstrap-user.sh'
+Get-Content -LiteralPath .\scripts\distro\bootstrap-user.sh -Raw | wsl -d <DISTRO> -- bash -lc "tr -d '\r' > /tmp/bootstrap-user.sh"
 wsl -d <DISTRO> -- bash /tmp/bootstrap-user.sh -n --lts
 ```

@@ -101,7 +101,7 @@ wsl --unregister big-bus
 ## 2. Copy and run the Big Bus bootstrap script
 
 ```powershell
-Get-Content -LiteralPath .\scripts\distro\bootstrap-big-bus.sh -Raw | wsl -d big-bus -u root -- bash -lc 'cat > /tmp/bootstrap-big-bus.sh'
+Get-Content -LiteralPath .\scripts\distro\bootstrap-big-bus.sh -Raw | wsl -d big-bus -u root -- bash -lc "tr -d '\r' > /tmp/bootstrap-big-bus.sh"
 wsl -d big-bus -u root -- bash -lc 'chmod +x /tmp/bootstrap-big-bus.sh && /tmp/bootstrap-big-bus.sh'
 
 ```
@@ -140,20 +140,34 @@ wsl --shutdown
 ## 4. Verify toolchain health
 
 ```powershell
-wsl -d big-bus -u dev -- bash -lc '
-set -e
-source ~/.profile
+$verify = @'
+set -euo pipefail
+source ~/.profile >/dev/null 2>&1 || true
 export PATH="$HOME/.bun/bin:$HOME/.cargo/bin:/usr/local/go/bin:$PATH"
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-nvm use default >/dev/null 2>&1 || true
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+  . "$NVM_DIR/nvm.sh"
+  nvm use default >/dev/null 2>&1 || true
+fi
 
+missing=0
 for tool in bun node npm pnpm tsc go g++ zig rustc cargo java dotnet docker; do
-  command -v "$tool" >/dev/null
+  if ! tool_path="$(command -v "$tool" 2>/dev/null)"; then
+    echo "[MISSING] $tool"
+    missing=1
+  else
+    echo "[OK] $tool -> $tool_path"
+  fi
 done
 
-if command -v pnpm | grep -q "^/mnt/c/"; then
-  echo "[FAIL] pnpm resolves to Windows path, not Linux path"
+if [ "$missing" -ne 0 ]; then
+  echo "[FAIL] One or more required tools are missing. Re-run Step 2 and inspect /root/big-bus-bootstrap.log."
+  exit 1
+fi
+
+pnpm_path="$(command -v pnpm)"
+if printf "%s" "$pnpm_path" | grep -q "^/mnt/c/"; then
+  echo "[FAIL] pnpm resolves to Windows path, not Linux path: $pnpm_path"
   exit 1
 fi
 
@@ -174,9 +188,13 @@ printf "cargo:    "; cargo --version
 printf "java:     "; java -version
 printf "dotnet:   "; dotnet --version
 printf "docker:   "; docker --version
-'
+'@
+
+$verify | wsl -d big-bus -u dev -- bash -lc "tr -d '\r' | bash"
 
 ```
+
+This form is intentional for PowerShell: it strips carriage returns before Bash runs the script. A direct multiline `bash -lc '...'` paste from Windows can inject CRLF and produce misleading output such as blank `[OK] ->` lines.
 
 If this check fails with missing bun/node/pnpm, re-run Step 2 and capture output:
 
@@ -187,6 +205,9 @@ wsl -d big-bus -u root -- bash -lc '/tmp/bootstrap-big-bus.sh 2>&1 | tee /root/b
 ## 5. Notes
 
 - Docker CLI is installed in WSL; use Docker Desktop integration on Windows for daemon access.
+- WSL inherits your current Windows working directory by default. If you launch from a repo folder in PowerShell, you will start in `/mnt/c/...` inside WSL.
+- To always start in Linux home for interactive sessions, use: `wsl -d big-bus --cd ~`.
+- For a permanent Windows Terminal profile behavior, set the profile command line to: `wsl.exe -d big-bus --cd ~`.
 - If `python3.14` is not available from apt at run time, the script keeps system python3 and installs `uv` via `pipx` as fallback tooling.
 - If pinned `GO_VERSION` or `ZIG_VERSION` is unavailable for your architecture, the script now falls back to the latest stable release automatically.
 - Go/Zig downloads print progress and use retries/timeouts (`CURL_RETRIES`, `CURL_MAX_TIME`) so stalls fail fast instead of hanging silently.

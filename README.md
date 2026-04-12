@@ -160,28 +160,28 @@ pwsh -File .\scripts\host\import-from-tarball.ps1 `
 1. Bootstrap distro as root:
 
 ```powershell
-Get-Content -LiteralPath .\scripts\distro\bootstrap-root.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -u root -- bash -lc 'cat > /tmp/bootstrap-root.sh'
+Get-Content -LiteralPath .\scripts\distro\bootstrap-root.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -u root -- bash -lc "tr -d '\r' > /tmp/bootstrap-root.sh"
 wsl -d Ubuntu-24.04-Lab-A -u root -- bash /tmp/bootstrap-root.sh -u dev
 ```
 
 1. Bootstrap user tooling:
 
 ```powershell
-Get-Content -LiteralPath .\scripts\distro\bootstrap-user.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -- bash -lc 'cat > /tmp/bootstrap-user.sh'
+Get-Content -LiteralPath .\scripts\distro\bootstrap-user.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -- bash -lc "tr -d '\r' > /tmp/bootstrap-user.sh"
 wsl -d Ubuntu-24.04-Lab-A -- bash /tmp/bootstrap-user.sh -n --lts
 ```
 
 1. Validate environment:
 
 ```powershell
-Get-Content -LiteralPath .\scripts\validate\verify-env.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -- bash -lc 'cat > /tmp/verify-env.sh'
+Get-Content -LiteralPath .\scripts\validate\verify-env.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -- bash -lc "tr -d '\r' > /tmp/verify-env.sh"
 wsl -d Ubuntu-24.04-Lab-A -- bash /tmp/verify-env.sh
 ```
 
 1. Run profile-aware repo validation:
 
 ```powershell
-Get-Content -LiteralPath .\scripts\validate\run-validation.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -- bash -lc 'cat > /tmp/run-validation.sh'
+Get-Content -LiteralPath .\scripts\validate\run-validation.sh -Raw | wsl -d Ubuntu-24.04-Lab-A -- bash -lc "tr -d '\r' > /tmp/run-validation.sh"
 wsl -d Ubuntu-24.04-Lab-A -- bash -lc 'chmod +x /tmp/run-validation.sh && /tmp/run-validation.sh -p node -r /path/to/repo'
 ```
 
