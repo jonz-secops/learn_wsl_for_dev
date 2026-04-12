@@ -21,6 +21,23 @@ Target stack:
 
 The implementation script is in [scripts/distro/bootstrap-big-bus.sh](scripts/distro/bootstrap-big-bus.sh).
 
+## 0. Host WSL config sanity check
+
+If you see messages like `Unknown key 'wsl2.swapSizeGB'` or `Unknown key 'wsl2.swapSizeMB'`, or swap-file creation failures, fix `%UserProfile%\\.wslconfig` first.
+
+```powershell
+$wslConfigPath = "$env:USERPROFILE\.wslconfig"
+New-Item -ItemType Directory -Path 'C:\opt\wsl' -Force | Out-Null
+
+@'
+[wsl2]
+swap=16GB
+swapFile=C:\\opt\\wsl\\swap.vhdx
+'@ | Set-Content -LiteralPath $wslConfigPath -Encoding ASCII
+
+wsl --shutdown
+```
+
 ## 1. Import a clean distro
 
 Use an architecture-matching Ubuntu rootfs tarball. This avoids `Exec format error` when running `/bin/bash`.
@@ -86,12 +103,32 @@ wsl --unregister big-bus
 ```powershell
 Get-Content -LiteralPath .\scripts\distro\bootstrap-big-bus.sh -Raw | wsl -d big-bus -u root -- bash -lc 'cat > /tmp/bootstrap-big-bus.sh'
 wsl -d big-bus -u root -- bash -lc 'chmod +x /tmp/bootstrap-big-bus.sh && /tmp/bootstrap-big-bus.sh'
+
 ```
 
-Optional overrides (if you want different defaults):
+**Optional** overrides (if you want different defaults):
 
 ```powershell
 wsl -d big-bus -u root -- bash -lc 'DEV_USER=dev GO_VERSION=1.24.3 ZIG_VERSION=0.15.2 NODE_SPEC=--lts PNPM_SPEC=pnpm@10 /tmp/bootstrap-big-bus.sh'
+```
+
+Optional ZLS install (recommended when you actively develop Zig):
+
+```powershell
+# Binary release from zigtools/zls (default method when INSTALL_ZLS=true)
+wsl -d big-bus -u root -- bash -lc 'INSTALL_ZLS=true ZLS_INSTALL_METHOD=binary /tmp/bootstrap-big-bus.sh'
+
+# Build from source using zig
+wsl -d big-bus -u root -- bash -lc 'INSTALL_ZLS=true ZLS_INSTALL_METHOD=source /tmp/bootstrap-big-bus.sh'
+
+# Auto: try binary release first, then source build fallback
+wsl -d big-bus -u root -- bash -lc 'INSTALL_ZLS=true ZLS_INSTALL_METHOD=auto /tmp/bootstrap-big-bus.sh'
+```
+
+If Go/Zig downloads are slow on your network, you can increase retries/timeouts:
+
+```powershell
+wsl -d big-bus -u root -- bash -lc 'CURL_RETRIES=8 CURL_MAX_TIME=1800 /tmp/bootstrap-big-bus.sh'
 ```
 
 ## 3. Restart WSL to apply default user and systemd config
@@ -105,7 +142,20 @@ wsl --shutdown
 ```powershell
 wsl -d big-bus -u dev -- bash -lc '
 set -e
-source ~/.bashrc
+source ~/.profile
+export PATH="$HOME/.bun/bin:$HOME/.cargo/bin:/usr/local/go/bin:$PATH"
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+nvm use default >/dev/null 2>&1 || true
+
+for tool in bun node npm pnpm tsc go g++ zig rustc cargo java dotnet docker; do
+  command -v "$tool" >/dev/null
+done
+
+if command -v pnpm | grep -q "^/mnt/c/"; then
+  echo "[FAIL] pnpm resolves to Windows path, not Linux path"
+  exit 1
+fi
 
 printf "bun:      "; bun --version
 printf "node:     "; node -v
@@ -125,10 +175,20 @@ printf "java:     "; java -version
 printf "dotnet:   "; dotnet --version
 printf "docker:   "; docker --version
 '
+
+```
+
+If this check fails with missing bun/node/pnpm, re-run Step 2 and capture output:
+
+```powershell
+wsl -d big-bus -u root -- bash -lc '/tmp/bootstrap-big-bus.sh 2>&1 | tee /root/big-bus-bootstrap.log'
 ```
 
 ## 5. Notes
 
 - Docker CLI is installed in WSL; use Docker Desktop integration on Windows for daemon access.
 - If `python3.14` is not available from apt at run time, the script keeps system python3 and installs `uv` via `pipx` as fallback tooling.
+- If pinned `GO_VERSION` or `ZIG_VERSION` is unavailable for your architecture, the script now falls back to the latest stable release automatically.
+- Go/Zig downloads print progress and use retries/timeouts (`CURL_RETRIES`, `CURL_MAX_TIME`) so stalls fail fast instead of hanging silently.
+- `zls` is optional in this bootstrap. Set `INSTALL_ZLS=true` and pick `ZLS_INSTALL_METHOD=binary|source|auto`.
 - Re-run the script safely when you need to refresh tools or move to newer versions.
